@@ -19,13 +19,30 @@ def get_valid_input(prompt, valid_options):
         print(f"Invalid input. Please enter '{options_text}'.")
 
 
+def get_valid_bet(bankroll):
+    while True:
+        raw = input(f"Enter your bet (Available bankroll: ${bankroll:.2f}): $").strip()
+        try:
+            bet = round(float(raw), 2)
+            if bet <= 0:
+                print("Bet must be greater than $0.")
+            elif bet > bankroll:
+                print(f"Insufficient funds. Maximum bet is ${bankroll:.2f}.")
+            else:
+                return bet
+        except ValueError:
+            print("Invalid amount. Please enter a valid number (e.g., 25 or 50).")
+
+
 # -----
 # Setup
 # -----
 dealer = Dealer()
-player = Player()
+player = Player(bankroll=500.0)
 deck = Deck()
 
+print("Welcome to Terminal Blackjack!")
+print(f"Starting Bankroll: ${player.bankroll:.2f}")
 get_valid_input("Type 'play' to begin a new game: ", ["play"])
 
 # ---------
@@ -33,6 +50,20 @@ get_valid_input("Type 'play' to begin a new game: ", ["play"])
 # ---------
 while True:
     print("\n" + "-" * 40)
+
+    if player.bankroll <= 0:
+        print("You are out of chips!")
+        reload_choice = get_valid_input("Reload $500.00 to keep playing? (yes/no): ", ["yes", "no"])
+        if reload_choice == "yes":
+            player.reload_bankroll(500.0)
+            print(f"Bankroll reloaded to ${player.bankroll:.2f}.")
+        else:
+            break
+
+    bet_amount = get_valid_bet(player.bankroll)
+    player.place_bet(bet_amount)
+    print(f"Bet placed: ${player.current_bet:.2f} | Remaining Bankroll: ${player.bankroll:.2f}")
+
     dealer_score = 0
     player_score = 0
     player_bust = False
@@ -69,16 +100,21 @@ while True:
     # Check for natural Blackjack on initial 2 cards
     dealer_score = dealer.get_score()
     if player_score == 21 and dealer_score == 21:
-        print("\nYou and the dealer both have Blackjack! It's a tie!")
+        print("\nYou and the dealer both have Blackjack! It's a push.")
         show_hand("Dealer", dealer.hand)
+        player.push_bet()
         round_over = True
     elif dealer_score == 21:
         print("\nDealer has Blackjack! You lose.")
         show_hand("Dealer", dealer.hand)
+        lost = player.lose_bet()
+        print(f"You lost ${lost:.2f}.")
         round_over = True
     elif player_score == 21:
-        print("\nBlackjack! You win!")
+        print("\nNatural Blackjack! You win 3:2!")
         show_hand("Dealer", dealer.hand)
+        profit = player.win_blackjack()
+        print(f"You won ${profit:.2f}!")
         round_over = True
 
     # -----------
@@ -86,13 +122,11 @@ while True:
     # -----------
     if not round_over:
         while True:
-            # Auto-stand if player hits to 21
             if player_score == 21:
                 print("You reached 21! Standing automatically.")
                 break
 
-            # Allow Double Down only on the initial two cards
-            if len(player.hand) == 2:
+            if player.can_double_down():
                 player_turn = get_valid_input(
                     "Enter 'hit', 'stand', or 'double': ",
                     ["hit", "stand", "double"]
@@ -115,7 +149,11 @@ while True:
                     break
 
             elif player_turn == "double":
-                print("You chose to Double Down! Drawing one final card...")
+                player.double_bet()
+                print(
+                    f"Doubled down! Total bet: ${player.current_bet:.2f} | "
+                    f"Remaining Bankroll: ${player.bankroll:.2f}"
+                )
                 player.draw_card(deck)
                 show_hand("Player", player.hand)
                 player_score = player.get_score()
@@ -133,7 +171,8 @@ while True:
 
         if player_bust:
             show_hand("Dealer", dealer.hand)
-            print("Dealer wins!")
+            lost = player.lose_bet()
+            print(f"Dealer wins! You lost ${lost:.2f}.")
             round_over = True
 
         # ------------
@@ -142,7 +181,6 @@ while True:
         if not round_over:
             show_hand("Dealer", dealer.hand)
 
-            # Dealer draws more if total < 17
             while dealer_score < 17:
                 dealer.draw_card(deck)
                 print("Dealer draws:", dealer.hand[-1])
@@ -150,16 +188,21 @@ while True:
 
             if dealer_score > 21:
                 print("Dealer busts!")
-                print("You win!")
+                profit = player.win_bet()
+                print(f"You win ${profit:.2f}!")
             elif player_score > dealer_score:
-                print("You win!")
+                profit = player.win_bet()
+                print(f"You win ${profit:.2f}!")
             elif dealer_score > player_score:
-                print("Dealer wins!")
+                lost = player.lose_bet()
+                print(f"Dealer wins! You lost ${lost:.2f}.")
             else:
-                print("It's a tie!")
+                player.push_bet()
+                print("It's a push! Your bet has been returned.")
 
-    # Final Score
+    # Final Score & Bankroll
     print(f"\nFinal Scores - You: {player_score} | Dealer: {dealer_score}")
+    print(f"Current Bankroll: ${player.bankroll:.2f}")
 
     play_again = get_valid_input("Play again? (yes/no): ", ["yes", "no"])
     if play_again == "no":
