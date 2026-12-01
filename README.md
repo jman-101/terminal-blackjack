@@ -1,17 +1,40 @@
-# Terminal Blackjack 🃏
+# Terminal Blackjack (Improved Fork)
 
-A clean, object-oriented Blackjack game written in Python.  
-Perfect for the command line; designed as a portfolio piece to demonstrate class design, game-loop control flow, and basic state management.
+## Original Project
+This project is a forked and improved version of [Harkin-13/terminal-blackjack](https://github.com/Harkin-13/terminal-blackjack) by Seán Harkin, licensed under the MIT License.
 
-## Features
-- **Card / Deck / Player / Dealer** classes in separate modules  
-- Full Blackjack rules with Ace-value handling (1 or 11)  
-- Instant win/tie detection for natural 21s  
-- Auto-dealer logic (hit ≤ 16, stand ≥ 17)  
-- Clear terminal UI with helper function `show_hand()`  
-- Replay loop
+## Original Functionality
+The upstream repository provided a command-line, object-oriented Blackjack game written in Python across three modules (`deck.py`, `player.py`, and `blackjack.py`). It supported single-player rounds against an automated dealer (hit on 16 or less, stand on 17 or higher), Ace value adjustment (11 to 1), and a replay loop.
 
-## How to Run
+During initial exploration, several issues and limitations were identified:
+- `deck.py` omitted the `10` rank from `rank_list`, creating a 48-card deck instead of a standard 52-card deck.
+- `README.md` referenced `python main.py`, whereas the actual entry point is `blackjack.py`.
+- Invalid user inputs during gameplay loops gave no error feedback.
+- There were no wagering mechanics, bankroll tracking, Double Down option, or persistent session statistics.
+
+## Summary of Improvements
+Each improvement was developed on a dedicated Git feature branch and merged via Pull Request:
+
+1. **52-Card Deck Fix, Input Validation, and Double Down (`feature/deck-validation-double-down`)**
+   - Added `10` to `rank_list` in `deck.py` to restore a full 52-card deck and added automatic deck reset protection in `shuffle()`.
+   - Added `get_valid_input()` in `blackjack.py` so typos on start, action, and replay prompts display clear guidance instead of looping silently.
+   - Separated natural 21 detection (initial two cards) from hitting to 21 so the dealer still plays when a player hits to 21.
+   - Added the `'double'` (Double Down) action on the player's initial two cards, drawing one final card and standing automatically.
+
+2. **Bankroll and Wager Management System (`feature/bankroll-system`)**
+   - Extended the `Player` class in `player.py` with a `$500.00` starting bankroll, validated betting (`place_bet`), Double Down affordability checks (`can_double_down` / `double_bet`), 3:2 natural Blackjack payouts (`win_blackjack`), 1:1 win payouts (`win_bet`), push refunds (`push_bet`), and reload support if chips hit `$0.00`.
+   - Integrated wager prompts and live balance updates throughout `blackjack.py`.
+
+3. **Persistent Session Statistics & Automated Testing (`feature/session-stats`)**
+   - Added `stats_manager.py` to persist hands played, wins, natural blackjacks, losses, pushes, and bankroll in a local `stats.json` file with safe recovery if the file is missing or corrupted.
+   - Updated `blackjack.py` to load saved progress on startup, save after each hand, and print a career summary upon exit.
+   - Added `.gitignore` to keep local `stats.json` and `__pycache__/` out of version control.
+   - Added `test_blackjack.py` using Python's built-in `unittest` framework to verify deck integrity, Ace scoring, bankroll payouts, and JSON persistence.
+
+## Installation and Run Instructions
+Requires **Python 3.10 or newer** (no external packages required).
+
 ```bash
-python main.py
-(Requires Python 3.10+; no external libraries)
+git clone [https://github.com/jman-101/terminal-blackjack.git](https://github.com/jman-101/terminal-blackjack.git)
+cd terminal-blackjack
+python blackjack.py
