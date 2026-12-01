@@ -3,9 +3,10 @@ import random
 # Card + Deck classes
 # -------------------
 
-# Intialise lists for building cards
-rank_list = [2, 3, 4, 5, 6, 7, 8, 9, 'J', 'Q', 'K', 'A']
+# Initialize lists for building a standard 52-card deck
+rank_list = [2, 3, 4, 5, 6, 7, 8, 9, 10, 'J', 'Q', 'K', 'A']
 suit_list = ['Hearts', 'Diamonds', 'Clubs', 'Spades']
+
 
 class Card:
     def __init__(self, rank, suit):
@@ -24,25 +25,31 @@ class Card:
     def __str__(self):
         return f"{self.rank} of {self.suit}"
 
-#  Creates and stores all 52 Card objects
+
+# Creates and stores all 52 Card objects
 class Deck:
     def __init__(self):
         self.cards = []
         self.build_deck()
 
     def build_deck(self):
+        self.cards = []
         for suit in suit_list:
             for rank in rank_list:
                 new_card = Card(rank, suit)
                 self.cards.append(new_card)
 
     def shuffle(self):
+        # Reset automatically if all 52 cards have been played
+        if all(card.played for card in self.cards):
+            self.reset_deck()
+
         while True:
             random_card = random.choice(self.cards)
             if not random_card.played:
                 random_card.played = True
                 return random_card
-            
+
     def reset_deck(self):
         for card in self.cards:
             card.played = False
